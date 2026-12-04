@@ -15,6 +15,12 @@ Course: CSE281 Digital Image Processing
 | Mohamed Tamer | Restoration and frequency processing |
 | Yousef Walled | Segmentation |
 | Omar Ashraf Elsaed | Morphology, measurement and evaluation |
+| Mohamed Hosny | Dataset readiness and experiment reporting (assigned for remaining work) |
+
+Mohamed Hosny's work package is assigned prospectively: verify dataset pairs, run the
+full development studies, aggregate results and plots, and support the final failure
+review. This assignment does not attribute the already implemented Milestone 3 code
+to him.
 
 ## Problem and data
 
@@ -43,6 +49,10 @@ evaluation once after freezing the final configuration.
 | 2 | Fixed threshold and Otsu-plus-opening baselines | Implemented |
 | 3 | Enhancement, restoration, frequency, segmentation and morphology tools; Pipelines A/B/C; sweep and ablation runners | Code implemented; dataset studies pending |
 | 4 | Frozen test evaluation, failure review, report and demo | Pending |
+
+Milestone 3 report: [Markdown source](report/milestone3_report.md) and
+[PDF](output/pdf/CSE281_Milestone_3_Report.pdf). Dataset-based measurements are
+clearly marked pending until the dataset is installed.
 
 The two baseline IoU values shown in earlier project notes (0.423 for fixed 127 and
 0.056 for Otsu plus opening) have not been recomputed from this checkout because the
