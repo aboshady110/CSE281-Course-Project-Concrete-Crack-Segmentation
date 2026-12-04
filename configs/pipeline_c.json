@@ -1,0 +1,16 @@
+{
+  "pipeline": "C",
+  "image_size": [512, 512],
+  "parameters": {
+    "gamma": 1.15,
+    "smooth_size": 3,
+    "smooth_sigma": 0.8,
+    "threshold_size": 15,
+    "threshold_offset": 4.0,
+    "threshold_method": "gaussian",
+    "se_shape": "ellipse",
+    "se_size": 3,
+    "min_area": 4,
+    "fill_holes": true
+  }
+}

@@ -67,18 +67,30 @@ def closing(mask, se):
 def fill_holes(mask):
     """Fill holes: background pixels not connected (4-neighbours) to the image border.
 
-    Grows the border background inside the background until it stops changing.
+    Uses a border-seeded breadth-first search over background pixels.
     """
     bg = mask == 0
     reached = np.zeros(mask.shape, dtype=bool)
-    reached[0, :], reached[-1, :] = bg[0, :], bg[-1, :]
-    reached[:, 0], reached[:, -1] = bg[:, 0], bg[:, -1]
-    cross = make_se("cross", 3)
-    while True:
-        grown = dilate(reached.astype(np.uint8), cross).astype(bool) & bg
-        if np.array_equal(grown, reached):
-            break
-        reached = grown
+    queue = deque()
+    h, w = mask.shape
+    for x in range(w):
+        for y in (0, h - 1):
+            if bg[y, x] and not reached[y, x]:
+                reached[y, x] = True
+                queue.append((y, x))
+    for y in range(h):
+        for x in (0, w - 1):
+            if bg[y, x] and not reached[y, x]:
+                reached[y, x] = True
+                queue.append((y, x))
+    while queue:
+        y, x = queue.popleft()
+        for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            ny, nx = y + dy, x + dx
+            if (0 <= ny < h and 0 <= nx < w and bg[ny, nx]
+                    and not reached[ny, nx]):
+                reached[ny, nx] = True
+                queue.append((ny, nx))
     return (~reached).astype(np.uint8)
 
 
@@ -126,8 +138,9 @@ def measure_objects(labels, count):
 def remove_small_objects(mask, min_area, connectivity=8):
     """Keep only connected objects with at least ``min_area`` pixels."""
     labels, count = label_components(mask, connectivity)
-    keep = np.zeros(mask.shape, dtype=np.uint8)
-    for obj in measure_objects(labels, count):
-        if obj["area"] >= min_area:
-            keep[labels == obj["label"]] = 1
-    return keep
+    if min_area <= 1:
+        return (labels > 0).astype(np.uint8)
+    areas = np.bincount(labels.ravel(), minlength=count + 1)
+    keep_labels = np.flatnonzero(areas >= min_area)
+    keep_labels = keep_labels[keep_labels != 0]
+    return np.isin(labels, keep_labels).astype(np.uint8)

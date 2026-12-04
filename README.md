@@ -1,142 +1,168 @@
-# CSE281 Course Project: Concrete Crack Segmentation
+# CSE281: Concrete Crack Segmentation
 
-**Classical image processing pipeline that finds cracks in concrete photos and measures
-the cracked area. No machine learning.**
+Classical image-processing pipelines for detecting cracks in concrete photos and
+measuring the cracked-area ratio. The course specification excludes learned models.
 
 Alamein International University, Faculty of Computer Science & Engineering
-Course: **CSE281 Digital Image Processing**
+
+Course: CSE281 Digital Image Processing
 
 ## Team
 
-| Student | Role (work package) |
+| Student | Work package |
 |---|---|
-| Ahmed Abdelrahman | Tech Lead, Data & Baseline and Enhancement Engineer: problem formulation, repo, data loading, split, metrics, baselines, histograms, point transformations, equalization, smoothing and sharpening, final pipeline selection |
-| Mohamed Tamer | Restoration & Frequency Engineer: noise models, restoration filters, DFT and frequency-domain filters |
-| Yousef Walled | Segmentation Engineer: edge, point and line detection, thresholding, Hough transform |
-| Omar Ashraf Elsaed | Morphology & Evaluation Engineer: morphology, measurement, test-set evaluation, failure analysis, demo |
+| Ahmed Abdelrahman | Tech lead, data, baselines and enhancement |
+| Mohamed Tamer | Restoration and frequency processing |
+| Yousef Walled | Segmentation |
+| Omar Ashraf Elsaed | Morphology, measurement and evaluation |
 
-Roles follow the course specification. With four members, the Tech Lead, Data and Enhancement roles are combined.
+## Problem and data
 
-## The task
+The user is a structural-inspection engineer. The input is an RGB concrete photo;
+the current configuration converts it to 8-bit grayscale and resizes it to 512x512.
+The output is a binary mask (1 = crack) and the fraction of pixels labeled as crack.
+Missed cracks are more costly than false alarms, so mean IoU against pixel masks is
+the primary segmentation metric. The data contains uneven lighting, texture, low
+contrast and thin, broken crack traces.
 
-**User:** a structural-inspection engineer who photographs concrete surfaces.
+The project uses Özgenel's Concrete Crack Segmentation Dataset: 458 high-resolution
+photos with binary alpha maps, published on Mendeley Data under CC BY 4.0. Download
+and unpack it following [data/README.md](data/README.md). Raw data is excluded from
+Git. The expected layout is `data/raw/images/` and `data/raw/masks/`, with matching
+file stems.
 
-**Input:** one RGB photo of a concrete surface (loaded as 8-bit grayscale, resized to 512x512).
+The split is fixed and seeded (seed 42): 321 development images and 137 test images
+when all 458 pairs are present. Tune parameters on development only. Run the test
+evaluation once after freezing the final configuration.
 
-**Output:** a binary crack mask (1 = crack) and the cracked-area ratio
-(cracked pixels / total pixels).
+## Current milestones
 
-**Cost of errors:** a missed crack (false negative) is the costly error, because an
-unreported crack stays unrepaired. A false alarm only causes an extra manual check.
-
-**Primary metric:** IoU = |A ∩ B| / |A ∪ B| against the ground-truth mask. Cracks cover only
-about 1% of each image, so plain pixel accuracy would be about 99% for an empty mask. IoU
-ignores the large background and penalises both missed and spurious crack pixels.
-
-**Why it is hard:** uneven lighting, low contrast, textured concrete that looks like noise,
-very thin cracks, and cracks that break into pieces after thresholding.
-
-## Dataset
-
-| | |
-|---|---|
-| Name | Concrete Crack Segmentation Dataset |
-| Author | Çağlar Fırat Özgenel (Middle East Technical University) |
-| Source | [Mendeley Data, doi:10.17632/jwsn7tfbrp.1](https://data.mendeley.com/datasets/jwsn7tfbrp/1) |
-| Licence | CC BY 4.0 (academic use allowed, cite the author) |
-| Size | 458 photos, each with a black-and-white crack mask (916 files, 746 MB archive) |
-| Photo size | 3264 x 2448 pixels, colour JPEG |
-| Ground truth | Pixel-level binary mask for every photo, same file name as the photo |
-
-**Split:** fixed, seeded 70/30 split (seed 42): **321 development** images and
-**137 test** images. All tuning uses the development set only. The test set is used once,
-at the end.
-
-The raw data is not stored in git (too large). Download instructions are in
-[`data/README.md`](data/README.md). Four small examples are in `data/samples/`.
-
-## Baselines (Milestone 2)
-
-Mean IoU over the 321 development images:
-
-| Baseline | Method | Dev mean IoU |
+| Milestone | Deliverable | State |
 |---|---|---|
-| Trivial | Fixed threshold at 127 on raw grayscale | **0.423** |
-| Simple | Otsu threshold, then one 3x3 opening | **0.056** |
+| 1 | Problem, data loading, split, controlled degradation and metrics | Implemented |
+| 2 | Fixed threshold and Otsu-plus-opening baselines | Implemented |
+| 3 | Enhancement, restoration, frequency, segmentation and morphology tools; Pipelines A/B/C; sweep and ablation runners | Code implemented; dataset studies pending |
+| 4 | Frozen test evaluation, failure review, report and demo | Pending |
 
-![Baseline examples](docs/baseline_examples.png)
+The two baseline IoU values shown in earlier project notes (0.423 for fixed 127 and
+0.056 for Otsu plus opening) have not been recomputed from this checkout because the
+dataset is not included. Reproduce them with `experiments.run_baselines` before
+comparing Milestone 3 results.
 
-**Finding:** the simple baseline is worse than the trivial one. Cracks cover only about
-0.5 to 1.5% of each photo, but Otsu picks a threshold (about 140 to 185) that splits the
-whole concrete surface into two halves and marks 40 to 60% of the pixels as crack. One
-global threshold cannot isolate thin cracks on an unevenly lit, textured surface. This
-motivates local contrast correction and adaptive thresholding in the pipelines below.
+| Baseline | Method | Previously reported development mean IoU |
+|---|---|---:|
+| Trivial | Fixed threshold at 127 on raw grayscale | 0.423 |
+| Simple | Otsu threshold followed by 3x3 opening | 0.056 |
 
-## Planned pipelines
+These figures are inherited from the prior README, not results generated in this
+checkout. The experiment script writes the reproducible measurements when the dataset
+is installed.
 
-| Pipeline | Stages |
-|---|---|
-| A | Spatial enhancement (contrast stretching, gamma), then global or Otsu threshold |
-| B | A plus smoothing, and adaptive thresholding or edge-based segmentation |
-| C | B plus tuned morphology (opening, closing), hole filling, small-object removal, and area measurement |
+## Pipeline stages
 
-Every pipeline is reported as an improvement over the two baselines above.
+All images pass through `src.data.load_image` and masks through `load_mask`. Image
+stages use `uint8` values in 0-255. Binary masks use `uint8` values in 0/1.
 
-## Progress
-
-| Milestone | Content | State |
+| Pipeline | Flow | Output between stages |
 |---|---|---|
-| 1 | Topic, dataset check, metric, repo, data and metrics code | Done |
-| 2 | Dev/test split, baselines, experiment log | Done |
-| 3 | Pipelines A, B, C, NumPy implementations, ablations | Not started |
-| 4 | Test-set evaluation, failure analysis, report, demo | Not started |
+| A | contrast stretch -> gamma -> Otsu threshold | `uint8 0-255` -> `uint8 0-255` -> `uint8 0/1` |
+| B | gamma -> Gaussian smoothing -> adaptive threshold | `uint8 0-255` at each image stage -> `uint8 0/1` mask |
+| C | B -> closing -> hole fill -> small-object removal | `uint8 0/1` mask at each morphology stage |
 
-Write-ups: [`milestone1.md`](milestones/ahmed_abdelrahman/milestone1.md),
-[`milestone2.md`](milestones/ahmed_abdelrahman/milestone2.md).
+`src.enhancement` and `src.segmentation` contain NumPy implementations for point
+operations, histogram equalization, convolution, smoothing, gradients, LoG, Otsu,
+adaptive thresholding and line/point detection. Existing `src.restoration`,
+`src.frequency` and `src.morphology` modules provide the other course operations.
+NumPy implementations are checked against OpenCV in `tests/` with hand-worked and
+equivalence examples. Neighborhood operations document their border behavior.
 
-## Setup and run
+Pipeline C's starting parameters are in [configs/pipeline_c.json](configs/pipeline_c.json).
+They are a reproducible reference configuration, not a claim that tuning on the
+development data has selected the best values.
 
-Requires Python 3.11.
+## Setup
 
-```
-pip install -r requirements.txt
-```
+Use Python 3.11 as required by the course. From the repository root:
 
-Run the metric tests:
-
-```
+```text
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 python -m pytest tests
 ```
 
-Evaluate both baselines on the development set (appends to `experiments/log.csv`):
+On macOS or Linux, activate with `source .venv/bin/activate` instead.
 
-```
+## Run
+
+Run the fixed-threshold and Otsu baselines on the development split:
+
+```text
 python -m experiments.run_baselines --config configs/baseline.json
 ```
 
-Regenerate the example figure and sample images:
+Run Pipeline A, B or C on one image (the default is C):
 
-```
-python -m experiments.make_samples
+```text
+python -m src.run_pipeline path/to/concrete.jpg --config configs/pipeline_c.json --output crack_mask.png --stages-dir stage_images
 ```
 
-All random seeds are fixed in `configs/baseline.json`.
+The command writes a binary PNG and prints the cracked-area ratio, total runtime and
+per-stage timings. It writes intermediate images when `--stages-dir` is supplied.
 
-## Repository layout
+Run development-set parameter sweeps, ablations and noise robustness experiments:
 
+```text
+python -m experiments.run_sweeps
+python -m experiments.run_restoration_study
 ```
-src/data.py          loading, seeded dev/test split, controlled noise (4 types)
-src/metrics.py       MSE, PSNR, IoU, count error (tested by hand in tests/)
-src/baselines.py     trivial and simple baselines, Otsu in NumPy
-experiments/         run scripts and the experiment log (log.csv)
-configs/             one config file per configuration
-data/                download instructions and small samples
-docs/                figures used in this README
-milestones/          milestone write-ups
-tests/               unit tests with hand-worked examples
+
+The sweep runner compares both baselines and all three pipelines, then tests smoothing
+kernel sizes (3, 5, 7), Butterworth cutoffs (10, 20, 40), threshold methods, and
+structuring-element sizes and shapes. It also logs enhancement, morphology, edge
+detector and salt-and-pepper restoration ablations. The noise study evaluates the
+final pipeline at three levels and three seeds for Gaussian, salt-and-pepper, speckle
+and Poisson noise. Use `--max-images N` for a smoke run; omit it for the full
+development set. Results are saved as CSV files and comparison plots under
+`experiments/`. The baseline, sweep and aggregate restoration runs share
+`experiments/log.csv`; per-image restoration measurements go to
+`experiments/restoration_study.csv`.
+
+After selecting and freezing the configuration on development data, evaluate once on
+the held-out test split:
+
+```text
+python -m experiments.evaluate_test --config configs/baseline.json --pipeline-config configs/pipeline_c.json
 ```
+
+This writes per-image IoU and area ratios, a summary, the 20 worst examples with
+intermediate-stage panels, and a `failure_review.csv` template for manual failure
+categories and proposed fixes. The test runner does not tune parameters.
+
+## Repository map
+
+```text
+configs/                 baseline and final-pipeline JSON
+data/README.md           dataset source and expected layout
+experiments/             baseline, sweep, restoration and test-set runners
+src/data.py              loading, split and seeded noise
+src/enhancement.py       point operations, histogram and spatial filters
+src/restoration.py       mean-type and order-statistic filters
+src/frequency.py         DFT, spectrum and frequency filters
+src/segmentation.py      gradients, LoG, thresholding, point/line masks, Hough linking
+src/morphology.py        morphology, components, measurement and cleanup
+src/pipeline.py          baselines and Pipelines A/B/C
+src/evaluate.py          per-image metrics and failure ranking
+src/run_pipeline.py      single-image command-line entry point
+tests/                   hand-worked and library-equivalence checks
+```
+
+Restoration quality uses MSE and PSNR against the clean development image. Segmentation
+uses per-image IoU, mean and standard deviation. No training curves are applicable:
+the project is classical image processing, so the experiments report parameter curves
+and restoration comparisons instead.
 
 ## Reference
 
 Özgenel, Ç. F. (2019). *Concrete Crack Segmentation Dataset*. Mendeley Data, V1.
-https://doi.org/10.17632/jwsn7tfbrp.1
+[https://doi.org/10.17632/jwsn7tfbrp.1](https://doi.org/10.17632/jwsn7tfbrp.1).

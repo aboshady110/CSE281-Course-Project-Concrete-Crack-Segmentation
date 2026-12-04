@@ -1,0 +1,8 @@
+{
+  "images": "data/raw/images",
+  "masks": "data/raw/masks",
+  "image_size": [512, 512],
+  "test_fraction": 0.30,
+  "seed": 42,
+  "experiment_log": "experiments/log.csv"
+}
