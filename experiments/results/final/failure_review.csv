@@ -1,0 +1,21 @@
+image,iou,failure_category,cause,proposed_fix
+297,0.12630698452530323,Low contrast,Most of the faint crack is missing from the mask.,Evaluate contrast enhancement or multi-scale line filters on development data.
+027,0.1701720841300191,Surface texture,Texture creates isolated detections and the crack is fragmented.,Evaluate texture suppression and connectivity filtering.
+236,0.1746425853990629,Wide crack region,The mask follows the thin edge but misses the broad central region.,Evaluate region filling using connected boundaries.
+052,0.20742441637964026,Surface texture,Many background speckles remain around the crack.,Evaluate stronger component filtering on textured development images.
+082,0.21586505584682014,Surface texture,Background texture produces many false detections.,Evaluate texture suppression before local thresholding.
+535,0.2165982672138623,Low contrast,The faint horizontal crack breaks into short segments.,Evaluate multi-scale line enhancement on development data.
+038,0.2210008203445447,Surface texture,Small background marks compete with the thin crack.,Evaluate component shape filtering on development data.
+026,0.22417398578000836,Surface texture,The main crack is fragmented among scattered detections.,Evaluate texture suppression and gap joining.
+017,0.2318494173887063,Low contrast,Both thin crack paths are detected intermittently.,Evaluate local contrast enhancement and line filters.
+572,0.23369269301971032,Surface texture,Background marks are retained alongside the main crack.,Evaluate shape-based filtering of isolated marks.
+301,0.25221932114882506,Low contrast,The primary path is incomplete and the upper branch is missed.,Evaluate multi-scale enhancement for faint branches.
+565,0.2539322847240736,Surface texture,Dense texture on the left creates many false positives.,Evaluate texture-aware thresholding on development images.
+549,0.2568067019834914,Wide crack region,The central wide region is underfilled.,Evaluate connected region filling for broad cracks.
+037,0.25847589424572315,Surface texture,Scattered background detections accompany the thin crack.,Evaluate component filtering on development images.
+194,0.2633519330410522,Surface texture,Surface marks cause numerous detections away from the crack.,Evaluate texture suppression and shape filtering.
+049,0.27711703139866795,Surface texture,The crack is fragmented and background spots remain.,Evaluate texture suppression and gap joining.
+094,0.27781665500349895,Surface texture,The main path is visible with scattered background detections.,Evaluate stronger filtering of small components.
+478,0.279248083106604,Surface texture,Textured background produces scattered detections and gaps.,Evaluate texture-aware thresholding and connectivity.
+383,0.28093306288032455,Uneven lighting,A dark shadow crosses the upper image and the branch is incomplete.,Evaluate illumination normalization on shadowed development images.
+091,0.2837486054295277,Low contrast,The faint crack is fragmented and background marks remain.,Evaluate local contrast enhancement on development data.

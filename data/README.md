@@ -22,3 +22,20 @@ neighbor interpolation.
 The scripts expect image/mask pairs at these paths by default. To use a different
 location, edit `images` and `masks` in `configs/baseline.json`; those paths may be
 absolute or relative to the repository root.
+
+## Dataset Ninja conversion
+
+An alternative published representation is available from
+[Dataset Ninja](https://github.com/dataset-ninja/concrete-crack-segmentation-dataset).
+Download the Supervisely tar using the link in its DOWNLOAD.md, then run:
+
+```text
+python data/import_supervisely.py path/to/concrete-crack-segmentation-DatasetNinja.tar
+```
+
+The converter rasterizes the crack bitmaps at their original coordinates, then
+stores grayscale images and binary masks at 512 × 512 in `data/raw`. Image
+resizing uses area interpolation and mask resizing uses nearest-neighbour
+interpolation. These are the prepared inputs used for the reported experiments.
+The archive and prepared data remain outside Git. Credit Özgenel (2019),
+DOI 10.17632/jwsn7tfbrp.1, and Dataset Ninja for the converted representation.

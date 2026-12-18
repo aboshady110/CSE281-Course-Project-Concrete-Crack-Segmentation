@@ -1,0 +1,21 @@
+{
+  "pipeline": "C",
+  "image_size": [
+    512,
+    512
+  ],
+  "parameters": {
+    "fill_holes": true,
+    "frequency_cutoff": 40,
+    "frequency_order": 2,
+    "gamma": 1.15,
+    "min_area": 4,
+    "se_shape": "ellipse",
+    "se_size": 3,
+    "smooth_sigma": 0.8,
+    "smooth_size": 3,
+    "threshold_method": "gaussian",
+    "threshold_offset": 4.0,
+    "threshold_size": 15
+  }
+}

@@ -5,6 +5,7 @@ import time
 import numpy as np
 
 from src.enhancement import contrast_stretch, gaussian_filter, gamma_transform
+from src.frequency import apply_filter, butterworth_lowpass
 from src.metrics import crack_area_ratio
 from src.morphology import (closing, fill_holes, label_components, make_se,
                             measure_objects, opening, remove_small_objects)
@@ -92,9 +93,22 @@ def pipeline_c(gray, config=None):
            "threshold_method": "gaussian", "se_shape": "ellipse",
            "se_size": 3, "min_area": 4, "fill_holes": True}
     cfg.update(config or {})
-    base = pipeline_b(gray, {key: cfg[key] for key in (
+    base_params = {key: cfg[key] for key in (
         "gamma", "smooth_size", "smooth_sigma", "threshold_size",
-        "threshold_offset", "threshold_method")})
+        "threshold_offset", "threshold_method")}
+    if "threshold_level" in cfg:
+        base_params["threshold_level"] = cfg["threshold_level"]
+    frequency_stage = {}
+    frequency_seconds = {}
+    original = np.asarray(gray, dtype=np.uint8)
+    if cfg.get("frequency_cutoff") is not None:
+        start = time.perf_counter()
+        cutoff = float(cfg["frequency_cutoff"])
+        order = int(cfg.get("frequency_order", 2))
+        gray = apply_filter(original, butterworth_lowpass(original.shape, cutoff, order))
+        frequency_stage = {"input": original, "frequency_filtered": gray}
+        frequency_seconds = {"frequency_filter": time.perf_counter() - start}
+    base = pipeline_b(gray, base_params)
     mask = base["mask"]
     se = make_se(cfg["se_shape"], int(cfg["se_size"]))
     start = time.perf_counter()
@@ -106,10 +120,10 @@ def pipeline_c(gray, config=None):
     start = time.perf_counter()
     refined = remove_small_objects(filled, int(cfg["min_area"]))
     removal_seconds = time.perf_counter() - start
-    stages = {**base["stages"], "closed": joined, "filled": filled,
+    stages = {**base["stages"], **frequency_stage, "closed": joined, "filled": filled,
               "mask": refined}
     return {"mask": refined, "stages": stages, "parameters": cfg.copy(),
-            "stage_seconds": {**base["stage_seconds"], "closing": closing_seconds,
+            "stage_seconds": {**frequency_seconds, **base["stage_seconds"], "closing": closing_seconds,
                               "hole_filling": hole_fill_seconds,
                               "small_object_removal": removal_seconds}}
 

@@ -59,7 +59,13 @@ def adaptive_threshold(img, size=15, offset=4.0, method="mean"):
         raise ValueError("method must be 'mean' or 'gaussian'")
     # adaptiveThreshold uses replicated borders and rounds its local mean to
     # uint8 before applying the binary-inverse comparison.
-    local = np.rint(convolve2d(arr, kernel, border="edge")).astype(np.int16)
+    if size >= 7:
+        # OpenCV accelerates the same replicated-border convolution for large windows.
+        local_mean = cv2.filter2D(arr.astype(np.float64), cv2.CV_64F, kernel,
+                                  borderType=cv2.BORDER_REPLICATE)
+    else:
+        local_mean = convolve2d(arr, kernel, border="edge")
+    local = np.rint(local_mean).astype(np.int16)
     threshold_offset = math.ceil(float(offset))
     return (arr.astype(np.int16) <= local - threshold_offset).astype(np.uint8)
 

@@ -8,6 +8,7 @@ from collections import deque
 
 import cv2
 import numpy as np
+from scipy import ndimage
 
 
 def make_se(shape="rect", size=3):
@@ -64,7 +65,7 @@ def closing(mask, se):
     return erode(dilate(mask, se), se)
 
 
-def fill_holes(mask):
+def fill_holes_reference(mask):
     """Fill holes: background pixels not connected (4-neighbours) to the image border.
 
     Uses a border-seeded breadth-first search over background pixels.
@@ -94,7 +95,7 @@ def fill_holes(mask):
     return (~reached).astype(np.uint8)
 
 
-def label_components(mask, connectivity=8):
+def label_components_reference(mask, connectivity=8):
     """Connected-component labelling by breadth-first search.
 
     Returns (labels, count): labels is int32 with 0 = background, 1..count = objects.
@@ -123,15 +124,30 @@ def label_components(mask, connectivity=8):
     return labels, count
 
 
+def fill_holes(mask):
+    """Fill 4-connected background holes using the equivalent SciPy implementation."""
+    return ndimage.binary_fill_holes(mask).astype(np.uint8)
+
+
+def label_components(mask, connectivity=8):
+    """Label objects efficiently; the breadth-first reference is kept for comparison."""
+    if connectivity not in (4, 8):
+        raise ValueError("connectivity must be 4 or 8")
+    structure = ndimage.generate_binary_structure(2, 1 if connectivity == 4 else 2)
+    labels, count = ndimage.label(mask, structure=structure)
+    return labels.astype(np.int32), int(count)
+
+
 def measure_objects(labels, count):
     """Area and bounding box (x, y, width, height) of every labelled object."""
     objects = []
-    for i in range(1, count + 1):
-        ys, xs = np.nonzero(labels == i)
-        objects.append({"label": i, "area": int(ys.size),
-                        "bbox": (int(xs.min()), int(ys.min()),
-                                 int(xs.max() - xs.min() + 1),
-                                 int(ys.max() - ys.min() + 1))})
+    areas = np.bincount(labels.ravel(), minlength=count + 1)
+    for i, bounds in enumerate(ndimage.find_objects(labels, max_label=count), start=1):
+        if bounds is None:
+            continue
+        ys, xs = bounds
+        objects.append({"label": i, "area": int(areas[i]),
+                        "bbox": (xs.start, ys.start, xs.stop - xs.start, ys.stop - ys.start)})
     return objects
 
 
