@@ -1,0 +1,9 @@
+{
+  "image": "402.png",
+  "iou": 0.4682899207248018,
+  "area_ratio": 0.01708221435546875,
+  "noisy_psnr": 14.955234706144324,
+  "restored_psnr": 33.614262006478796,
+  "component_count": 80,
+  "processing_seconds": 0.061928000000989414
+}

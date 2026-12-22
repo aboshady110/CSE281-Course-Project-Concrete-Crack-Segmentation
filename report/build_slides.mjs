@@ -1,128 +1,152 @@
-// Run from the repository root with @oai/artifact-tool available to Node.
+// Build the final discussion deck from the project's labelled evidence images.
 import fs from "node:fs/promises";
 import path from "node:path";
 import { Presentation, PresentationFile } from "@oai/artifact-tool";
 
 const p = Presentation.create({slideSize:{width:1280,height:720}});
-const C = {bg:"#F5F7F5",ink:"#142D38",muted:"#45616B",teal:"#087E80",light:"#DCEBE7",white:"#FFFFFF",dark:"#10333D",amber:"#B56819"};
-const noLine = {style:"solid",fill:"none",width:0};
-function box(s,x,y,w,h,fill) {
-  return s.shapes.add({geometry:"rect",position:{left:x,top:y,width:w,height:h},fill,line:noLine});
+const C={bg:"#F3F6F4",ink:"#102E39",muted:"#48636B",teal:"#087F79",
+  dark:"#102E39",light:"#DFEBE7",white:"#FFFFFF",accent:"#55C6B3"};
+const none={style:"solid",fill:"none",width:0};
+const assets=path.resolve("report/presentation_assets");
+function rect(s,x,y,w,h,color){
+  return s.shapes.add({geometry:"rect",position:{left:x,top:y,width:w,height:h},fill:color,line:none});
 }
-function txt(s,t,x,y,w,h,sz=20,color=C.ink,bold=false) {
-  const a=s.shapes.add({geometry:"textbox",position:{left:x,top:y,width:w,height:h},fill:"none",line:noLine});
-  a.text=t;
-  a.text.style={fontFamily:"Arial",fontSize:sz+"pt",color,bold};
-  return a;
+function text(s,t,x,y,w,h,size=20,color=C.ink,bold=false){
+  const q=s.shapes.add({name:"Text",geometry:"textbox",position:{left:x,top:y,width:w,height:h},
+    fill:"none",line:none});
+  q.text=t; q.text.style={typeface:"Arial",fontSize:size+"pt",color,bold}; return q;
 }
-function page(k,title,source) {
-  const s=p.slides.add(); s.background.fill=C.bg;
-  box(s,0,0,1280,9,C.teal);
-  txt(s,"CSE281   /   "+k,64,30,1100,28,13,C.teal,true);
-  txt(s,title,64,65,1160,68,32,C.ink,true);
-  box(s,64,660,1152,1,C.light);
-  txt(s,source,64,670,1080,28,11,C.muted);
-  txt(s,String(p.slides.items.length).padStart(2,"0"),1155,668,60,28,12,C.teal,true);
+async function pic(s,file,x,y,w,h){
+  const b=await fs.readFile(file);
+  const iw=b.readUInt32BE(16), ih=b.readUInt32BE(20);
+  const scale=Math.min(w/iw,h/ih), ww=iw*scale, hh=ih*scale;
+  s.images.add({blob:new Uint8Array(b),contentType:"image/png",alt:path.basename(file),
+    fit:"contain",position:{left:x+(w-ww)/2,top:y+(h-hh)/2,width:ww,height:hh}});
+}
+function notes(s,body,source){s.speakerNotes.text=body+"\n\nEvidence: "+source;}
+function page(role,title,subtitle,source){
+  const s=p.slides.add();s.background.fill=C.bg;
+  rect(s,0,0,1280,8,C.teal);
+  text(s,role,64,27,1120,30,14,C.teal,true);
+  text(s,title,64,60,1152,58,31,C.ink,true);
+  text(s,subtitle,64,120,1152,38,17,C.muted);
+  rect(s,64,663,1152,1,C.light);
+  text(s,source,64,672,1070,27,10,C.muted);
+  text(s,String(p.slides.items.length).padStart(2,"0"),1154,670,60,30,12,C.teal,true);
   return s;
 }
-async function image(s,file,x,y,w,h) {
-  const bytes=await fs.readFile(file);
-  s.images.add({blob:new Uint8Array(bytes),contentType:"image/png",alt:path.basename(file),fit:"contain",position:{left:x,top:y,width:w,height:h}});
+async function evidence(role,title,sub,file,caption,source,script){
+  const s=page(role,title,sub,source);
+  await pic(s,path.join(assets,file),64,164,1152,408);
+  rect(s,64,588,1152,57,C.light);
+  text(s,caption,80,600,1120,42,17,C.ink,true);
+  notes(s,script,source);
 }
-function item(s,n,title,body,y) {
-  txt(s,n,68,y,62,46,22,C.teal,true);
-  txt(s,title,144,y,1000,42,23,C.ink,true);
-  txt(s,body,144,y+43,1000,63,17,C.muted);
+async function code(role,title,sub,file,caption,source,script){
+  const s=page(role,title,sub,source);
+  await pic(s,path.join(assets,file),64,166,1152,390);
+  rect(s,64,579,1152,66,C.light);
+  text(s,caption,80,592,1120,47,17,C.ink,true);
+  notes(s,script,source);
 }
+const A="01  /  Ahmed Abdelrahman  /  Integration and data";
+const T="02  /  Mohamed Tamer  /  Restoration and frequency";
+const Y="03  /  Yousef Walled  /  Segmentation";
+const O="04  /  Omar Ashraf Elsaed  /  Morphology and evaluation";
+const H="05  /  Mohamed Hosny  /  Dataset readiness and experiments";
 {
   const s=p.slides.add(); s.background.fill=C.dark;
-  box(s,64,90,8,480,C.teal);
-  txt(s,"CSE281  /  DIGITAL IMAGE PROCESSING",100,96,1000,40,16,"#7CD2C6",true);
-  txt(s,"Concrete crack\nsegmentation",100,180,1090,190,48,C.white,true);
-  txt(s,"Classical image processing · Final project",100,385,1030,55,23,"#DCEBE7");
-  txt(s,"Alamein International University",100,540,1050,36,17,"#DCEBE7");
-  txt(s,"Ahmed Abdelrahman  ·  Mohamed Tamer  ·  Yousef Walled\nOmar Ashraf Elsaed  ·  Mohamed Hosny",100,590,1100,80,15,"#DCEBE7");
+  await pic(s,path.join(assets,"hero.png"),650,72,566,566);
+  rect(s,64,93,7,475,C.teal);
+  text(s,"CSE281  /  FINAL DISCUSSION",91,95,530,40,15,C.accent,true);
+  text(s,"Concrete crack\nsegmentation",91,182,555,176,42,C.white,true);
+  text(s,"Classical image processing",91,380,530,52,23,C.light);
+  text(s,"Alamein International University",91,505,530,38,16,C.light);
+  text(s,"Five work packages  |  Final project",91,554,530,40,15,C.accent);
+  notes(s,"Opening, 20 seconds. Introduce the inspection problem and hand over to Ahmed.",
+    "report/presentation_assets/hero.png; development image 402, overlay generated from frozen pipeline.");
 }
+await evidence(A,"Problem, data and outputs","A concrete photograph becomes a binary mask and area measurement.",
+  "input.png","The reference mask allows pixel-level evaluation of the predicted crack.",
+  "Development image 402  |  src/data.py, src/pipeline.py",
+  "Explain the inspection user, missed-crack and false-positive costs. Point to the input, reference and prediction.");
+await code(A,"Pipeline C connects the stages","The integration returns intermediate images, parameters and timings.",
+  "code_integration.png","The stage dictionary preserves the images needed to inspect each step.",
+  "src/pipeline.py  |  source excerpt",
+  "Walk through frequency filtering, gamma, smoothing, thresholding and morphology. Explain why stage outputs aid debugging.");
+await code(A,"The CLI returns measurements","A single command processes a new image and exports the mask.",
+  "terminal.png","For image 402, the predicted crack area is 1.71% of pixels.",
+  "src/run_pipeline.py  |  CLI output, selected fields  |  image 402",
+  "Show the actual CLI output. Area ratio is a fraction of pixels and component count is the number of connected regions. The live demo can be run after the final slide.");
+await evidence(T,"Noise affects crack continuity","A controlled salt-and-pepper example uses level 0.10 and seed 42.",
+  "restoration.png","Example PSNR rises from 14.96 dB to 33.61 dB after median filtering.",
+  "src/restoration.py, src/data.py  |  development image 402",
+  "Explain why a median replaces isolated extreme values. These PSNR values compare the synthetic noisy and restored images with the clean reference.");
+await code(T,"Butterworth low-pass filtering","The cutoff controls how strongly high spatial frequencies are attenuated.",
+  "code_frequency.png","H = 1 / [1 + (D / D0)^(2n)]  |  Final settings: D0 = 40, n = 2.",
+  "src/frequency.py  |  source excerpt",
+  "Explain the centered frequency distance D. At D equal to D0 the response is 0.5. The filter can suppress texture and also thin detail.");
+await evidence(T,"Frequency filtering changes the spectrum","Log magnitude makes the frequency distribution visible.",
+  "frequency.png","The filtered spectrum has less high-frequency content.",
+  "src/frequency.py  |  development image 402",
+  "Point out the center of the spectrum and the attenuation away from it. The two spectra are independently normalized for display.");
+await evidence(Y,"Local thresholds handle uneven light","The three masks below use the same smoothed development image.",
+  "thresholds.png","Adaptive Gaussian thresholding follows local intensity variation.",
+  "src/segmentation.py  |  development image 402",
+  "Compare global, Otsu and local thresholds. Explain why the global method can mark a large dark region as crack.");
+await code(Y,"Adaptive threshold implementation","The local mean is rounded before the dark-pixel comparison.",
+  "code_threshold.png","The frozen configuration uses a 15x15 Gaussian window and offset 4.",
+  "src/segmentation.py  |  source excerpt",
+  "Explain the replicated border and the comparison to local mean minus offset. The implementation uses OpenCV to accelerate large windows.");
+await evidence(Y,"Edges are useful diagnostic cues","Sobel highlights local intensity changes on the smoothed input.",
+  "edges.png","The final mask adds region refinement after thresholding.",
+  "src/segmentation.py, src/pipeline.py  |  development image 402",
+  "Explain that Sobel estimates gradients. Edge maps can contain texture and do not directly represent the full crack region.");
+await evidence(O,"Morphology refines the mask","Closing links nearby foreground pixels before filling and size filtering.",
+  "morphology.png","The final mask removes components smaller than four pixels.",
+  "src/morphology.py, configs/final.json  |  development image 402",
+  "Explain dilation followed by erosion, hole filling and component removal. Small legitimate cracks can also be removed.");
+await code(O,"IoU measures pixel overlap","The intersection is divided by the union of the predicted and reference masks.",
+  "code_metrics.png","Example: A = {1,2,3}, B = {2,3,4} gives IoU = 2 / 4 = 0.5.",
+  "src/metrics.py  |  source excerpt",
+  "Explain shape validation and the empty-mask convention. IoU penalizes both missed and extra crack pixels.");
 {
-  const s=page("01  PROBLEM","From a photograph to a crack mask","Source: report/CSE281_Final_Report.pdf, sections 1–2");
-  item(s,"01","Input","Concrete photographs with uneven lighting and textured surfaces.",165);
-  item(s,"02","Output","A binary mask, crack-area ratio and connected-component measurements.",310);
-  item(s,"03","Evaluation","458 labelled pairs · 321 development / 137 held-out · seed 42.",455);
+  const source="experiments/results/final/failure_cases/297.png";
+  const s=page(O,"Failure cases reveal missed cracks","Held-out case 297  |  IoU 0.1263",source);
+  await pic(s,path.resolve(source),64,180,795,370);
+  text(s,"Observed issue",884,211,326,45,21,C.teal,true);
+  text(s,"Faint crack segments are missing from the prediction.",884,264,325,115,19,C.ink);
+  text(s,"Future work",884,405,326,42,21,C.teal,true);
+  text(s,"Evaluate contrast or multi-scale line filters on new development data.",884,455,325,130,18,C.muted);
+  notes(s,"Use the input and reference to show the missed region. This case was selected from the recorded failure review. Proposed changes require fresh validation.",source);
 }
+await code(H,"A fixed split protects evaluation","Seed 42 produces 321 development and 137 held-out image-mask pairs.",
+  "code_split.png","Pairs are matched by filename stem, then shuffled with a fixed seed.",
+  "src/data.py  |  source excerpt",
+  "Explain pairing, nearest-neighbor mask resizing and the fixed split. Parameter selection uses development data.");
+await code(H,"Experiments record each change","The post-freeze study changes one stage at a time on development data.",
+  "code_experiment.png","Removing gamma scored 0.4406 on development; the frozen result remains documented.",
+  "experiments/final_ablation.py  |  experiments/milestone5_log.csv",
+  "Explain the log fields, seeds, timing and IoU. The post-freeze sensitivity finding is recorded for future validation.");
 {
-  const s=page("02  ANALYSIS","Image characteristics guide the pipeline","Source: experiments/results/analysis/low_contrast.png");
-  await image(s,"experiments/results/analysis/low_contrast.png",60,155,720,470);
-  txt(s,"Low contrast",815,190,390,45,23,C.teal,true);
-  txt(s,"Intensity overlap makes a single global threshold fragile.",815,245,380,105,19,C.muted);
-  txt(s,"Frequency content",815,380,390,45,23,C.teal,true);
-  txt(s,"Low-pass filtering reduces texture while risking thin detail.",815,435,380,120,19,C.muted);
+  const s=page(H,"Final C improves held-out IoU","The frozen pipeline is evaluated on 137 held-out images.",
+    "experiments/results/final/summary.json  |  experiments/bonus_summary.json");
+  await pic(s,path.join(assets,"heldout.png"),64,185,820,350);
+  text(s,"Bonus evidence",905,199,300,43,21,C.teal,true);
+  text(s,"24.5x lossless RLE vs uint8 masks\n\n43.5x hole-fill speedup in the recorded run\n\n42 unit tests passed",905,255,300,260,18,C.ink);
+  rect(s,64,568,1152,76,C.light);
+  text(s,"Live demo: run the CLI on the examiner's image, inspect the mask and discuss a failure.",80,583,1120,55,17,C.ink,true);
+  notes(s,"Close with the held-out comparison and limitations. Hand to Ahmed for the live run on an unseen image. Show case 297 if asked about failures.",
+    "experiments/results/final/summary.json; experiments/bonus_summary.json; tests/");
 }
-{
-  const s=page("03  METHOD","The frozen pipeline","Source: configs/final.json · src/pipeline.py");
-  const stages=[["01","Butterworth","Cutoff 40 · order 2"],["02","Gamma + Gaussian","γ 1.15 · 3×3, σ 0.8"],["03","Local threshold","Gaussian · block 15 · C 4"],["04","Morphology","Close 3×3 · fill · remove <4"]];
-  stages.forEach(([n,a,b],i)=>{
-    const x=64+(i%2)*586,y=170+Math.floor(i/2)*220;
-    box(s,x,y,556,185,C.light);
-    txt(s,n,x+20,y+16,70,35,16,C.teal,true);
-    txt(s,a,x+20,y+54,520,52,23,C.ink,true);
-    txt(s,b,x+20,y+113,520,45,17,C.muted);
-  });
-}
-{
-  const s=page("04  DEVELOPMENT","Compare methods on development data","Source: experiments/milestone4_log.csv · development_comparison.png");
-  await image(s,"experiments/development_comparison.png",65,155,760,460);
-  txt(s,"0.4209",860,190,340,76,34,C.teal,true);
-  txt(s,"Mean development IoU for the selected filtered C configuration.",860,282,340,130,18,C.muted);
-  txt(s,"Parameters were frozen before held-out evaluation.",860,450,340,105,17,C.ink,true);
-}
-{
-  const s=page("05  TEST RESULTS","Final C improves held-out overlap","Source: experiments/results/final/summary.json · 137 held-out images");
-  const bars=[["Fixed threshold",0.3844,C.muted],["Otsu + opening",0.0714,C.muted],["Final pipeline C",0.4343,C.teal]];
-  bars.forEach(([label,v,col],i)=>{
-    const y=195+i*125;
-    txt(s,label,68,y,320,42,20,C.ink,true);
-    box(s,390,y+3,Math.round(v*1500),42,col);
-    txt(s,v.toFixed(4),1060,y,140,42,19,col,true);
-  });
-  txt(s,"Mean pixel IoU · final SD 0.1204 · about 0.060 s/image on the recorded machine",68,590,1130,45,16,C.muted);
-}
-{
-  const s=page("06  LIMITATIONS","Failures show where the method struggles","Source: experiments/results/final/failure_review.csv · case 297");
-  await image(s,"experiments/results/final/failure_cases/297.png",60,160,770,400);
-  txt(s,"IoU 0.1263",850,190,350,50,24,C.teal,true);
-  txt(s,"Faint crack segments are missed. Texture and wide regions also appear in the 20 reviewed cases.",850,255,350,190,18,C.muted);
-  txt(s,"Future changes require development validation.",850,475,350,90,16,C.ink,true);
-}
-{
-  const s=page("07  BONUS","Measured compression and speed","Source: experiments/bonus_summary.json · 32 development images");
-  item(s,"01","24.5× lossless RLE vs uint8 masks","All 32 masks round-tripped exactly. PNG was smaller than RLE on this sample.",165);
-  item(s,"02","43.5× hole-filling speedup","SciPy and reference outputs matched. Timing compares the same masks and operation.",315);
-  txt(s,"CI runs the unit tests on pushes and pull requests.",145,495,1000,55,18,C.ink,true);
-}
-{
-  const s=page("08  LIVE DEMO","Run and inspect one image","Source: README.md · src/run_pipeline.py");
-  txt(s,"python -m src.run_pipeline image.jpg",68,180,1130,50,24,C.teal,true);
-  txt(s,"--config configs/final.json --output mask.png --stages-dir stages",68,240,1140,50,18,C.ink);
-  item(s,"01","Inspect the mask and intermediate stages","Check the input, threshold mask and final mask for missed cracks and false positives.",330);
-  txt(s,"The CLI also prints area ratio, component count and stage timings.",145,500,1000,65,17,C.muted);
-}
-{
-  const s=page("09  TEAM","Work packages and reproducibility","Source: README.md · Milestone 3 allocation · commit history");
-  const roles=[["Ahmed Abdelrahman","Integration, data, baselines, enhancement"],["Mohamed Tamer","Restoration and frequency processing"],["Yousef Walled","Segmentation"],["Omar Ashraf Elsaed","Morphology, measurement and evaluation"],["Mohamed Hosny","Dataset readiness and experiment reporting"]];
-  roles.forEach(([a,b],i)=>{
-    const y=160+i*84;
-    if(i%2===0)box(s,64,y,1152,76,C.light);
-    txt(s,a,82,y+14,375,46,19,C.ink,true);
-    txt(s,b,480,y+14,710,46,18,C.muted);
-  });
-}
-const out=path.resolve("report/CSE281_Final_Presentation.pptx");
+const out=process.env.DECK_OUTPUT || path.resolve("report/CSE281_Final_Presentation.pptx");
 await (await PresentationFile.exportPptx(p)).save(out);
-if(process.env.RENDER_SLIDES) {
-  const dir=process.env.RENDER_SLIDES; await fs.mkdir(dir,{recursive:true});
+if(process.env.RENDER_SLIDES){
+  const dir=process.env.RENDER_SLIDES;await fs.mkdir(dir,{recursive:true});
   for(const [i,s] of p.slides.items.entries()){
     const png=await p.export({slide:s,format:"png",scale:1});
-    await fs.writeFile(path.join(dir,String(i+1).padStart(2,"0")+".png"),new Uint8Array(await png.arrayBuffer()));
+    await fs.writeFile(path.join(dir,String(i+1).padStart(2,"0")+".png"),
+      new Uint8Array(await png.arrayBuffer()));
   }
 }
 console.log(out);
