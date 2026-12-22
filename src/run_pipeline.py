@@ -14,7 +14,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("image", type=Path, help="input image file")
     parser.add_argument("--config", type=Path,
-                        default=Path("configs/pipeline_c.json"))
+                        default=Path("configs/final.json"))
     parser.add_argument("--output", type=Path, default=Path("crack_mask.png"))
     parser.add_argument("--stages-dir", type=Path,
                         help="optional directory for intermediate grayscale stages")
@@ -35,7 +35,7 @@ def main(argv=None):
         args.stages_dir.mkdir(parents=True, exist_ok=True)
         for name, stage in result["stages"].items():
             path = args.stages_dir / f"{name}.png"
-            values = stage * 255 if name in ("mask", "closed", "filled") else stage
+            values = stage * 255 if name in ("mask", "threshold_mask", "closed", "filled") else stage
             if not cv2.imwrite(str(path), values):
                 raise OSError(f"could not write stage image: {path}")
 

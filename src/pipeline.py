@@ -120,8 +120,13 @@ def pipeline_c(gray, config=None):
     start = time.perf_counter()
     refined = remove_small_objects(filled, int(cfg["min_area"]))
     removal_seconds = time.perf_counter() - start
-    stages = {**base["stages"], **frequency_stage, "closed": joined, "filled": filled,
-              "mask": refined}
+    stages = {"input": original}
+    if frequency_stage:
+        stages["frequency_filtered"] = gray
+    stages.update({"gamma": base["stages"]["gamma"],
+                   "smoothed": base["stages"]["smoothed"],
+                   "threshold_mask": mask, "closed": joined, "filled": filled,
+                   "mask": refined})
     return {"mask": refined, "stages": stages, "parameters": cfg.copy(),
             "stage_seconds": {**frequency_seconds, **base["stage_seconds"], "closing": closing_seconds,
                               "hole_filling": hole_fill_seconds,
