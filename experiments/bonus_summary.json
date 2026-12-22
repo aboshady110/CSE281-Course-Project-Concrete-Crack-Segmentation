@@ -1,0 +1,12 @@
+{
+  "raw_uint8_bytes": 8388608,
+  "packed_bits_bytes": 1048576,
+  "rle_bytes": 342614,
+  "png_bytes": 124432,
+  "reference_fill_seconds": 9.6488627000017,
+  "scipy_fill_seconds": 0.22199859999955152,
+  "images": 32,
+  "raw_to_rle_ratio": 24.484136666919625,
+  "packed_to_rle_ratio": 3.060517083364953,
+  "fill_speedup": 43.46361959048928
+}

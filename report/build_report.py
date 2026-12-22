@@ -99,7 +99,7 @@ def main():
     report = Report(OUT)
     r = report
     r.start("Concrete Crack Segmentation")
-    r.heading("Technical report")
+    r.heading("Abstract")
     r.text("Alamein International University  |  Faculty of Computer Science &amp; Engineering")
     r.text("A classical image-processing pipeline for concrete inspection photographs. "
            "The system returns a binary crack mask, cracked-area fraction and connected-object "
@@ -180,6 +180,15 @@ def main():
            "Butterworth low-pass filter at cutoff 40 yielded 0.4209 on the full "
            "development split. Cutoffs 10 and 20 yielded 0.0000 and 0.1335 "
            "respectively. The selected configuration was frozen before testing.")
+    final_ablations = [x for x in read_csv(ROOT / "experiments/milestone5_log.csv")
+                       if x["stage"] == "final_ablation"]
+    r.heading("Post-freeze sensitivity study")
+    r.text("Table 2. Each change uses the same 321 development images. " +
+           "; ".join(f"{escape(x['method'].replace('_', ' '))}: "
+                     f"{float(x['dev_mean_iou']):.4f}" for x in final_ablations) + ".", 9)
+    r.text("Removing gamma improved development IoU in this sensitivity study. "
+           "The recorded frozen configuration and its held-out results are retained "
+           "for traceability. A future selection should validate this variant on new data.", 9)
     r.start("5. Robustness and restoration")
     r.text("The frozen configuration was evaluated on a fixed development subset under "
            "Gaussian, salt-and-pepper, speckle and Poisson noise at levels 0.05, 0.10 "
@@ -196,7 +205,7 @@ def main():
            "MSE is the average squared pixel error and PSNR = 10 log10(255^2/MSE). "
            "The restoration study uses 16 development images, with results in restoration_study.csv and timings in milestone4_log.csv.")
     r.start("6. Held-out evaluation")
-    r.heading("Table 2. Test-set results")
+    r.heading("Table 3. Test-set results")
     for name, values in summary["pipelines"].items():
         r.text(f"{name}: mean IoU {values['mean_iou']:.4f}, "
                f"SD {values['std_iou']:.4f}, mean time "
@@ -214,8 +223,8 @@ def main():
         key = row["failure_category"]
         counts[key] = counts.get(key, 0) + 1
     r.text(f"The {len(failures)} lowest-scoring cases were inspected using stage panels. "
-           "Table 3. " + "; ".join(f"{escape(k)}: {v}" for k, v in
-                                    sorted(counts.items(), key=lambda p: -p[1])) + ".")
+           "Table 4. " + "; ".join(f"{escape(k)}: {v}" for k, v in
+            sorted(counts.items(), key=lambda p: -p[1])) + ".")
     first = failures[0]
     r.image(RESULTS / "failure_cases" / f"{first['image']}.png", 155,
             f"Figure 5. Worst test case {escape(first['image'])}, IoU {first['iou']}.")
@@ -250,8 +259,22 @@ def main():
            "experiments.evaluate_test with configs/final.json. Use a fresh output "
            "directory for any authorized repeat evaluation. The test runner refuses "
            "to overwrite an existing summary.")
+    r.heading("Additional measurements")
+    bonus = json.loads((ROOT / "experiments/bonus_summary.json").read_text())
+    r.text(f"On {bonus['images']} development masks, lossless row-major RLE used "
+           f"{bonus['rle_bytes']:,} bytes versus {bonus['raw_uint8_bytes']:,} bytes "
+           f"for uint8 storage ({bonus['raw_to_rle_ratio']:.2f}x). "
+           f"Bit packing used {bonus['packed_bits_bytes']:,} bytes and PNG "
+           f"{bonus['png_bytes']:,} bytes. Every RLE round trip matched exactly.")
+    r.text(f"Equivalent hole filling took {bonus['reference_fill_seconds']:.3f} s "
+           f"with the reference implementation and {bonus['scipy_fill_seconds']:.3f} s "
+           f"with SciPy ({bonus['fill_speedup']:.1f}x) across the same masks. "
+           "These timings are machine dependent. Unit tests run in GitHub Actions "
+           "on pushes and pull requests.")
+    r.text("For the local browser interface run python -m app.demo. The captioned "
+           "demonstration is in report/CSE281_Demo.mp4. Review outputs before use.", 9)
     r.start("9. Contributions and references")
-    r.text("Table 4. Work packages recorded in the Milestone 3 allocation.")
+    r.text("Table 5. Work packages recorded in the Milestone 3 allocation.")
     for line in (
         "Ahmed Abdelrahman — integration, data, baselines and enhancement; "
         "src/data.py, src/pipeline.py, src/enhancement.py.",

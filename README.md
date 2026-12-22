@@ -4,6 +4,7 @@ Classical image processing for concrete crack masks and area measurements.
 Alamein International University, Faculty of Computer Science & Engineering.
 
 **Final report:** [CSE281 Final Report](report/CSE281_Final_Report.pdf)
+ · [Presentation](report/CSE281_Final_Presentation.pptx) · [Demo video](report/CSE281_Demo.mp4)
 **Frozen configuration:** [configs/final.json](configs/final.json)
 **Evaluation:** [summary](experiments/results/final/summary.json) · [20 failure reviews](experiments/results/final/failure_review.csv)
 
@@ -42,6 +43,12 @@ python -m src.run_pipeline path/to/image.jpg --config configs/final.json --outpu
 
 The command saves a binary mask and intermediate images and prints area measurements and timings. The exported PNG uses 0 for background and 255 for crack pixels. Internal masks use 0/1.
 
+For the local browser interface run `python -m app.demo` and open
+http://127.0.0.1:8000. Choose a photograph to inspect the intermediate stages.
+The interface accepts images up to 12 MB and processes them locally.
+The captioned video is ready for the Canvas demo upload. During the discussion,
+also run the CLI on an image supplied live by the examiner.
+
 ## Reproduction
 
 ```powershell
@@ -52,6 +59,36 @@ python -m experiments.evaluate_test --pipeline-config configs/final.json --outpu
 ```
 
 The development study writes `configs/final.json` and the experiment log. Preserve the committed configuration before rerunning if you need an exact record. The restoration study uses 16 development images; the noise robustness study uses 32. Restoration results contain per-image MSE and PSNR. The recorded log includes both studies. The evaluation command refuses to overwrite an existing summary. Review the 20 lowest-IoU stage panels and complete the failure review when producing a new report.
+
+The post-freeze sensitivity study compares changes on all 321 development
+images. Its combined log is `experiments/milestone5_log.csv`. Removing gamma
+improved development IoU in this study. The original frozen test results are
+retained for traceability. A revised configuration needs fresh independent
+validation.
+
+```powershell
+python -m experiments.final_ablation
+python -m experiments.bonus_evidence
+```
+
+## Bonus evidence
+
+GitHub Actions runs the unit tests on pushes and pull requests. The lossless
+binary RLE codec is in `src/mask_rle.py`. The measured compression and
+hole-filling speed comparison on 32 development masks are in
+[bonus_summary.json](experiments/bonus_summary.json) and
+[bonus_results.csv](experiments/bonus_results.csv). PNG was smaller than RLE
+on this sample. Timings depend on the machine.
+
+To regenerate the captioned demo after preparing the dataset
+
+```powershell
+python -m pip install -r app/requirements-video.txt
+python -m app.build_demo_video
+```
+
+The presentation and discussion guide are in
+[report/presentation_guide.md](report/presentation_guide.md).
 
 To rebuild the PDF from the committed results
 
