@@ -36,7 +36,9 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:600}label{font-weight
 <div class="row"><input id="file" type="file" accept="image/*">
 <button id="run">Process image</button>
 <button id="compress" class="secondary">Compress losslessly</button>
-<button id="bench" class="secondary">Run performance benchmark</button></div>
+<button id="bench">Optimize performance</button>
+<button id="reset" class="secondary">Reset to reference</button></div>
+<p id="mode" class="muted">Active mode · Reference</p>
 <p id="status" role="status" aria-live="polite"></p>
 <div id="metrics" class="cards"></div>
 </section>
@@ -44,9 +46,9 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:600}label{font-weight
 <h2>02 · Pipeline outputs</h2><p class="muted">Intermediate stages and final mask from pipeline C.</p>
 <div id="stages"></div></section>
 <section class="panel">
-<h2>03 · Performance comparison</h2>
-<p class="muted">Median of three complete runs per pipeline. A compares NumPy percentiles with a uint8 histogram. B and C compare reference thresholding and hole filling with OpenCV and SciPy. Loading and display are excluded.</p>
-<div id="performance" class="scroll">Run the benchmark to see before and after times.</div>
+<h2>03 · Performance optimization</h2>
+<p class="muted">Optimize performance verifies equivalent masks, switches the workspace to the optimized implementations and shows median times from three runs. A uses histogram and lookup tables. B and C use OpenCV and SciPy. Loading and display are excluded.</p>
+<div id="performance" class="scroll">Press Optimize performance to activate the optimized path and compare times.</div>
 </section>
 <section class="panel">
 <h2>04 · Lossless compression</h2>
@@ -69,28 +71,44 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:600}label{font-weight
 </main>
 <script>
 const $=id=>document.getElementById(id);
-const file=$("file"), buttons=[$("run"),$("compress"),$("bench")];
-let csvRows=[];
+const file=$("file"), buttons=[$("run"),$("compress"),$("bench"),$("reset")];
+let csvRows=[],optimized=false;
 function element(tag,text,cls){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el}
 function metric(label,value,detail){const el=element("div",undefined,"metric");el.append(element("small",label),element("strong",value),element("small",detail));return el}
 function status(id,message,error=false){$(id).textContent=message;$(id).classList.toggle("error",error)}
 async function post(url,body,headers){const r=await fetch(url,{method:"POST",body,headers});const j=await r.json();if(!r.ok)throw Error(j.error||"Request failed");return j}
 async function action(work){if(!file.files.length){status("status","Choose an image first.",true);return}
- buttons.forEach(b=>b.disabled=true);status("status","Working…");
+ buttons.forEach(b=>b.disabled=true);file.disabled=true;status("status","Working…");
  try{await work(file.files[0]);status("status","Completed.")}catch(e){status("status",e.message,true)}
- finally{buttons.forEach(b=>b.disabled=false)}}
-$("run").onclick=()=>action(async f=>{
- const r=await post("/process",f);$("metrics").replaceChildren();$("stages").replaceChildren();
+ finally{buttons.forEach(b=>b.disabled=false);file.disabled=false}}
+file.onchange=()=>{
+ $("metrics").replaceChildren();$("stages").replaceChildren();
+ $("performance").textContent="Press Optimize performance to compare this image.";
+ $("compression").textContent="Press Compress losslessly for this image.";
+ status("status","");
+};
+function showWorkspace(r){
+ $("mode").textContent="Active mode · "+(r.mode==="optimized"?"Optimized":"Reference");
+ $("metrics").replaceChildren();$("stages").replaceChildren();
  for(const x of r.pipelines)$("metrics").append(metric("Pipeline "+x.pipeline,(1000*x.seconds).toFixed(1)+" ms",
    (100*x.area_ratio).toFixed(2)+"% marked · "+x.component_count+" components"));
  for(const [name,url] of Object.entries(r.stages)){const fig=element("figure"),im=element("img");
  im.src=url;im.alt=name;fig.append(element("figcaption",name.replaceAll("_"," ")),im);$("stages").append(fig)}
+}
+$("run").onclick=()=>action(async f=>{
+ showWorkspace(await post(optimized?"/process-optimized":"/process",f));
+});
+$("reset").onclick=()=>action(async f=>{
+ const r=await post("/process",f);optimized=false;showWorkspace(r);
 });
 function table(headers,rows){const t=element("table"),head=element("tr");
  headers.forEach(x=>head.append(element("th",x)));const thead=element("thead");thead.append(head);t.append(thead);
  const body=element("tbody");for(const row of rows){const tr=element("tr");row.forEach(x=>tr.append(element("td",String(x))));body.append(tr)}t.append(body);return t}
 $("bench").onclick=()=>action(async f=>{
- const r=await post("/benchmark",f), box=$("performance");box.replaceChildren();
+ const r=await post("/optimize",f), box=$("performance");box.replaceChildren();
+ if(r.activated){optimized=true;showWorkspace(r.workspace)}
+ else{optimized=false;showWorkspace(await post("/process",f));
+ $("mode").textContent="Active mode · Reference (mask verification failed)"}
  const max=Math.max(...r.pipelines.flatMap(x=>[x.reference_seconds,x.optimized_seconds]),1e-9);
  for(const x of r.pipelines){const section=element("div",undefined,"metric");
  section.append(element("h3","Pipeline "+x.pipeline));

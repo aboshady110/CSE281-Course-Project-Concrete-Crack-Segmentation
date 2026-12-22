@@ -30,31 +30,44 @@ def adaptive_reference(image, size, offset, method):
     return (image.astype(np.int16) <= local - int(np.ceil(offset))).astype(np.uint8)
 
 
-def reference_mask(image, name, parameters):
+def reference_pipeline(image, name, parameters):
     """Run equivalent stages with the reference implementations."""
     if name == "A":
-        return run_pipeline(image, "A", {**parameters, "percentile_backend": "numpy"})["mask"]
+        return run_pipeline(image, "A", {**parameters, "percentile_backend": "numpy"})
     cfg = {"gamma": 1.15, "smooth_size": 3, "smooth_sigma": 0.8,
            "threshold_size": 15, "threshold_offset": 4.0,
            "threshold_method": "gaussian", "se_shape": "ellipse",
            "se_size": 3, "min_area": 4, "fill_holes": True, **parameters}
+    original = image
+    stages = {"input": original}
     if name == "C" and cfg.get("frequency_cutoff") is not None:
         image = apply_filter(image, butterworth_lowpass(
             image.shape, cfg["frequency_cutoff"], cfg.get("frequency_order", 2)))
+        stages["frequency_filtered"] = image
     enhanced = gamma_transform(image, cfg["gamma"])
     smooth = gaussian_filter(enhanced, cfg["smooth_size"], cfg["smooth_sigma"])
     mask = adaptive_reference(smooth, cfg["threshold_size"], cfg["threshold_offset"],
                               cfg["threshold_method"])
+    stages.update({"gamma": enhanced, "smoothed": smooth})
     if name == "C":
+        stages["threshold_mask"] = mask
         mask = closing(mask, make_se(cfg["se_shape"], cfg["se_size"]))
+        stages["closed"] = mask
         if cfg["fill_holes"]:
             mask = fill_holes_reference(mask)
+        stages["filled"] = mask
         mask = remove_small_objects(mask, cfg["min_area"])
+    stages["mask"] = mask
     # Include the same output measurement work as run_pipeline.
-    crack_area_ratio(mask)
+    area = crack_area_ratio(mask)
     labels, count = label_components(mask, connectivity=8)
-    measure_objects(labels, count)
-    return mask
+    return {"mask": mask, "stages": stages, "area_ratio": area,
+            "component_count": count, "components": measure_objects(labels, count),
+            "crack_pixels": int(np.count_nonzero(mask))}
+
+
+def reference_mask(image, name, parameters):
+    return reference_pipeline(image, name, parameters)["mask"]
 
 
 def benchmark(image, parameters, repeats=3):

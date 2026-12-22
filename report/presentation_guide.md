@@ -51,8 +51,7 @@ root. The slide builder is `report/build_slides.mjs` and uses
 ## Interactive demo
 
 Open `Start_CSE281_GUI.cmd` from the project root. In the browser, process
-the examiner's image, press **Compress losslessly**, then **Run performance
-benchmark**. The page reports the reference and optimized times and verifies
+the examiner's image, press **Compress losslessly**, then **Optimize performance**. The page reports the reference and optimized times and verifies
 mask equality. Press **Evaluate local CrackForest dataset** for the separate
 118-image evaluation. The recorded mean IoU for C was 0.1785. Discuss the
 domain and annotation differences. Export the CSV if requested.

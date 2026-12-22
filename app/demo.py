@@ -12,7 +12,7 @@ import numpy as np
 
 from src.mask_rle import decode as decode_rle, encode as encode_rle
 from src.metrics import iou
-from src.performance import benchmark
+from src.performance import benchmark, reference_pipeline
 from src.pipeline import load_pipeline_config, run_pipeline
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,14 +46,15 @@ def png_data(image):
     return "data:image/png;base64," + base64.b64encode(encoded).decode("ascii")
 
 
-def process_image(data):
+def process_image(data, optimized=False):
     """Process all three pipelines and return stages and measured times."""
     image = prepare(data)
     cfg = config()
     results, final = [], None
     for name in ("A", "B", "C"):
         start = time.perf_counter()
-        result = run_pipeline(image, name, cfg["parameters"])
+        result = (run_pipeline(image, name, cfg["parameters"]) if optimized
+                  else reference_pipeline(image, name, cfg["parameters"]))
         elapsed = time.perf_counter() - start
         results.append({"pipeline": name, "seconds": elapsed,
                         "area_ratio": result["area_ratio"],
@@ -65,7 +66,8 @@ def process_image(data):
         if name in ("threshold_mask", "closed", "filled", "mask"):
             stage = stage * 255
         stages[name] = png_data(stage)
-    return {"stages": stages, "pipelines": results, "area_ratio": final["area_ratio"],
+    return {"mode": "optimized" if optimized else "reference",
+            "stages": stages, "pipelines": results, "area_ratio": final["area_ratio"],
             "component_count": final["component_count"], "seconds": results[-1]["seconds"]}
 
 
@@ -135,7 +137,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_body(200, "text/html; charset=utf-8", (ROOT / "app/index.html").read_bytes())
 
     def do_POST(self):
-        if self.path not in ("/process", "/benchmark", "/compress", "/evaluate", "/external-evaluate"):
+        if self.path not in ("/process", "/process-optimized", "/optimize", "/benchmark",
+                             "/compress", "/evaluate", "/external-evaluate"):
             self.send_body(404, "text/plain", b"Not found")
             return
         try:
@@ -147,6 +150,13 @@ class Handler(BaseHTTPRequestHandler):
             data = self.rfile.read(size)
             if self.path == "/process":
                 result = process_image(data)
+            elif self.path == "/process-optimized":
+                result = process_image(data, optimized=True)
+            elif self.path == "/optimize":
+                rows = benchmark(prepare(data), config()["parameters"])
+                verified = all(row["identical_masks"] for row in rows)
+                result = {"pipelines": rows, "activated": verified,
+                          "workspace": process_image(data, optimized=True) if verified else None}
             elif self.path == "/benchmark":
                 result = {"pipelines": benchmark(prepare(data), config()["parameters"])}
             elif self.path == "/compress":

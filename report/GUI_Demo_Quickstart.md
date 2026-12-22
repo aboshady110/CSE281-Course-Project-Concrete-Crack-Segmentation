@@ -17,7 +17,7 @@ activated environment.
    be larger than the original file. PNG preserves decoded pixels, while zlib
    preserves the original file bytes, including metadata. The RLE format is
    specific to the binary mask.
-3. Press **Run performance benchmark**. The page shows median times over three
+3. Press **Optimize performance**. The workspace switches from the reference implementation to the optimized implementation after verifying identical masks. Use **Reset to reference** to repeat the demonstration. The page shows median times over three
    complete runs per pipeline. A compares NumPy percentiles with a 256-bin
    histogram. B and C compare NumPy neighbourhood sums and Python flood filling
    with OpenCV for large local windows and SciPy for hole filling.
