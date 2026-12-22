@@ -122,3 +122,15 @@ The work packages follow the Milestone 3 allocation. Individual contributions sh
 Özgenel, Ç. F. (2019). *Concrete Crack Segmentation Dataset*. Mendeley Data, V1. [DOI 10.17632/jwsn7tfbrp.1](https://doi.org/10.17632/jwsn7tfbrp.1). CC BY 4.0. See the data guide for conversion provenance.
 
 This is an educational prototype. Structural safety decisions require qualified inspection and independent validation.
+
+## Discussion study guide
+
+The Arabic study guide is in [report/CSE281_Discussion_Study_Guide_AR.pdf](report/CSE281_Discussion_Study_Guide_AR.pdf).
+It maps each speaker to slides, code, suggested English speech and likely questions.
+The slide timing plan reserves 2 minutes 20 seconds for the live run.
+
+To reproduce the development image diagnostics:
+
+    python -m experiments.image_diagnostics
+
+The generated residual and tile-mean ranges are descriptive proxies affected by texture and cracks.

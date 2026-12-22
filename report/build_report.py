@@ -132,12 +132,22 @@ def main():
     r.text("Özgenel, Ç. F. (2019). Concrete Crack Segmentation Dataset, V1. "
            "Mendeley Data. DOI 10.17632/jwsn7tfbrp.1. CC BY 4.0.")
     r.start("2. Image analysis")
-    r.image(ROOT / "experiments/results/analysis/low_contrast.png", 310,
+    r.image(ROOT / "experiments/results/analysis/low_contrast.png", 245,
             "Figure 1. Low-contrast development image, mask, histogram and frequency spectra.")
     r.text("The histogram describes intensity spread. The centred log spectrum shows "
            "spatial frequency content. Low-pass filtering suppresses high frequencies, "
            "including thin crack detail. Local thresholding addresses uneven lighting; "
            "morphology joins short gaps and removes small components.")
+    diagnostics = json.loads((ROOT / "experiments/results/analysis/development_diagnostics.json").read_text())
+    med = diagnostics["median"]
+    r.text(f"Across {diagnostics['images']} development images, the median original size was "
+           f"{med['original_width']:.0f} x {med['original_height']:.0f}; source dtype: "
+           f"{', '.join(diagnostics['original_dtypes'])}. Median grayscale range was "
+           f"{med['gray_min']:.0f}-{med['gray_max']:.0f}, with {med['gray_levels']:.0f} occupied levels.", 9)
+    r.text(f"The median 4 x 4 tile-mean range was {med['tile_mean_range']:.1f} intensity units, "
+           f"supporting local thresholding. Median absolute high-pass residual was "
+           f"{med['highpass_residual_mad']:.2f}; it includes texture and crack edges as well as noise. "
+           "These proxies motivate smoothing and robustness tests, with care around fine cracks.", 9)
     r.heading("Resolution and quantization")
     for study in ("resolution", "gray_levels"):
         rows = [x for x in resolution if x["study"] == study]

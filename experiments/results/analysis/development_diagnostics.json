@@ -1,0 +1,19 @@
+{
+  "split": "development",
+  "seed": 42,
+  "images": 321,
+  "original_dtypes": [
+    "uint8"
+  ],
+  "median": {
+    "original_height": 512.0,
+    "original_width": 512.0,
+    "gray_min": 33.0,
+    "gray_max": 252.0,
+    "gray_levels": 215.0,
+    "gray_std": 19.656396865844727,
+    "highpass_residual_mad": 1.4444732666015625,
+    "tile_mean_range": 48.56378173828125
+  },
+  "interpretation": "Residual and tile ranges also reflect texture and cracks."
+}

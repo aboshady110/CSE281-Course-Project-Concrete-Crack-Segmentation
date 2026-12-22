@@ -67,9 +67,9 @@ const H="05  /  Mohamed Hosny  /  Dataset readiness and experiments";
     "report/presentation_assets/hero.png; development image 402, overlay generated from frozen pipeline.");
 }
 await evidence(A,"Problem, data and outputs","A concrete photograph becomes a binary mask and area measurement.",
-  "input.png","The reference mask allows pixel-level evaluation of the predicted crack.",
+  "input.png","321 development images: median range of tile means was 48.6 intensity units.",
   "Development image 402  |  src/data.py, src/pipeline.py",
-  "Explain the inspection user, missed-crack and false-positive costs. Point to the input, reference and prediction.");
+  "Explain the inspection user, missed-crack and false-positive costs. Point to the input, reference and prediction. The development diagnostic measured a median tile-mean range of 48.6 intensity units. This is a proxy for illumination variation and also reflects texture.");
 await code(A,"Pipeline C connects the stages","The integration returns intermediate images, parameters and timings.",
   "code_integration.png","The stage dictionary preserves the images needed to inspect each step.",
   "src/pipeline.py  |  source excerpt",
