@@ -1,0 +1,48 @@
+{
+  "image": "001.jpg",
+  "measured_at_utc": "2026-12-22T15:52:43.639258+00:00",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.12.16",
+  "benchmark": [
+    {
+      "pipeline": "A",
+      "reference_seconds": 0.01748549999865645,
+      "optimized_seconds": 0.008736399999179412,
+      "speedup": 2.001453688052152,
+      "identical_masks": true,
+      "repeats": 3
+    },
+    {
+      "pipeline": "B",
+      "reference_seconds": 0.053418600000441074,
+      "optimized_seconds": 0.028509199999461998,
+      "speedup": 1.873731988321284,
+      "identical_masks": true,
+      "repeats": 3
+    },
+    {
+      "pipeline": "C",
+      "reference_seconds": 0.40455499999916356,
+      "optimized_seconds": 0.0578360999988945,
+      "speedup": 6.994852695926876,
+      "identical_masks": true,
+      "repeats": 3
+    }
+  ],
+  "compression": {
+    "original_bytes": 29511,
+    "zlib": {
+      "bytes": 29232,
+      "identical": true
+    },
+    "png": {
+      "bytes": 156521,
+      "identical": true
+    },
+    "rle_mask": {
+      "bytes": 4647,
+      "raw_bytes": 262144,
+      "identical": true
+    }
+  }
+}

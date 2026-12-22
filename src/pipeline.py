@@ -4,7 +4,8 @@ import time
 
 import numpy as np
 
-from src.enhancement import contrast_stretch, gaussian_filter, gamma_transform
+from src.enhancement import (contrast_stretch, gaussian_filter, gamma_transform,
+                             percentiles_uint8, contrast_stretch_lut, gamma_transform_lut)
 from src.frequency import apply_filter, butterworth_lowpass
 from src.metrics import crack_area_ratio
 from src.morphology import (closing, fill_holes, label_components, make_se,
@@ -30,14 +31,23 @@ def pipeline_a(gray, config=None):
     cfg.update(config or {})
     arr = np.asarray(gray, dtype=np.uint8)
     start = time.perf_counter()
-    lo, hi = np.percentile(arr, [cfg["low_percentile"], cfg["high_percentile"]])
+    levels = [cfg["low_percentile"], cfg["high_percentile"]]
+    backend = cfg.get("percentile_backend", "histogram")
+    if backend == "histogram":
+        lo, hi = percentiles_uint8(arr, levels)
+    elif backend == "numpy":
+        lo, hi = np.percentile(arr, levels)
+    else:
+        raise ValueError("percentile_backend must be histogram or numpy")
     if hi <= lo:
         stretched = arr.copy()
     else:
-        stretched = contrast_stretch(arr, float(lo), float(hi))
+        stretch = contrast_stretch if backend == "numpy" else contrast_stretch_lut
+        stretched = stretch(arr, float(lo), float(hi))
     stretch_seconds = time.perf_counter() - start
     start = time.perf_counter()
-    enhanced = gamma_transform(stretched, float(cfg["gamma"]))
+    gamma_fn = gamma_transform if backend == "numpy" else gamma_transform_lut
+    enhanced = gamma_fn(stretched, float(cfg["gamma"]))
     gamma_seconds = time.perf_counter() - start
     start = time.perf_counter()
     mask, level = otsu_threshold(enhanced)

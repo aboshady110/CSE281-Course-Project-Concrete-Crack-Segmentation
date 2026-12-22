@@ -133,10 +133,10 @@ await code(H,"Experiments record each change","The post-freeze study changes one
     "experiments/results/final/summary.json  |  experiments/bonus_summary.json");
   await pic(s,path.join(assets,"heldout.png"),64,185,820,350);
   text(s,"Bonus evidence",905,199,300,43,21,C.teal,true);
-  text(s,"24.5x lossless RLE vs uint8 masks\n\n43.5x hole-fill speedup in the recorded run\n\n42 unit tests passed",905,255,300,260,18,C.ink);
+  text(s,"24.5x lossless RLE vs uint8 masks\n\n43.5x hole-fill speedup in the recorded run\n\n55 unit tests passed",905,255,300,260,18,C.ink);
   rect(s,64,568,1152,76,C.light);
-  text(s,"Live demo: run the CLI on the examiner's image, inspect the mask and discuss a failure.",80,583,1120,55,17,C.ink,true);
-  notes(s,"Close with the held-out comparison and limitations. Hand to Ahmed for the live run on an unseen image. Show case 297 if asked about failures.",
+  text(s,"Live demo: open Image Processing Lab, process a new image and evaluate CrackForest.",80,583,1120,55,17,C.ink,true);
+  notes(s,"Close with the held-out comparison and limitations. Open the local GUI with Start_CSE281_GUI.cmd. Process an unseen image, demonstrate lossless compression and the before/after benchmark, then evaluate CrackForest. Its 118-image mean IoU for C was 0.1785. Show case 297 if asked about failures.",
     "experiments/results/final/summary.json; experiments/bonus_summary.json; tests/");
 }
 const out=process.env.DECK_OUTPUT || path.resolve("report/CSE281_Final_Presentation.pptx");

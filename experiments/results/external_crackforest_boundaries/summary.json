@@ -1,0 +1,20 @@
+{
+  "source": "https://github.com/cuilimeng/CrackForest-dataset",
+  "images": 118,
+  "reference": "groundTruth.Boundaries > 0",
+  "config_sha256": "6e57dd60afde78fde2ddfbb2c10079f90974a8282d4b02f0406eeef214411196",
+  "pipelines": {
+    "A": {
+      "mean_iou": 0.017270669181829006,
+      "mean_seconds": 0.016726291525351294
+    },
+    "B": {
+      "mean_iou": 0.014170189569859834,
+      "mean_seconds": 0.026855203389752235
+    },
+    "C": {
+      "mean_iou": 0.05929974485826152,
+      "mean_seconds": 0.054418852542489654
+    }
+  }
+}

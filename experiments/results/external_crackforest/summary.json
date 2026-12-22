@@ -1,0 +1,20 @@
+{
+  "source": "https://github.com/cuilimeng/CrackForest-dataset",
+  "images": 118,
+  "reference": "groundTruth.Segmentation != 1 (filled crack regions)",
+  "config_sha256": "6e57dd60afde78fde2ddfbb2c10079f90974a8282d4b02f0406eeef214411196",
+  "pipelines": {
+    "A": {
+      "mean_iou": 0.03410740537666256,
+      "mean_seconds": 0.010241283050995894
+    },
+    "B": {
+      "mean_iou": 0.03843416556808783,
+      "mean_seconds": 0.028793762711911305
+    },
+    "C": {
+      "mean_iou": 0.17846733639249415,
+      "mean_seconds": 0.05918229915254939
+    }
+  }
+}

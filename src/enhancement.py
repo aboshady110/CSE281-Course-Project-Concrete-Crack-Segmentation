@@ -138,3 +138,42 @@ def gradient_sharpen(img, amount=0.25, border="reflect"):
     gx, gy = convolve2d(img, kx, border), convolve2d(img, ky, border)
     return _uint8(_check_gray(img).astype(np.float64) + amount *
                   np.hypot(gx, gy))
+
+
+def percentiles_uint8(img, percentiles):
+    """Linear percentiles from a 256-bin histogram, matching NumPy's default."""
+    arr = _check_gray(img)
+    if not arr.size:
+        raise ValueError("image must be nonempty")
+    q = np.asarray(percentiles, dtype=np.float64)
+    if np.any((q < 0) | (q > 100)):
+        raise ValueError("percentiles must be between 0 and 100")
+    cumulative = np.bincount(arr.ravel(), minlength=256).cumsum()
+    ranks = (arr.size - 1) * (q / 100.0)
+    low = np.floor(ranks).astype(np.int64)
+    high = np.ceil(ranks).astype(np.int64)
+    a = np.searchsorted(cumulative, low, side="right").astype(np.float64)
+    b = np.searchsorted(cumulative, high, side="right").astype(np.float64)
+    fraction = ranks - low
+    return np.where(fraction >= 0.5, b - (b - a) * (1 - fraction),
+                    a + (b - a) * fraction)
+
+
+def contrast_stretch_lut(img, low, high):
+    """Apply the same 8-bit stretch through a 256-entry lookup table."""
+    arr = _check_gray(img)
+    if not 0 <= low < high <= 255:
+        raise ValueError("require 0 <= low < high <= 255")
+    levels = np.arange(256, dtype=np.float64)
+    table = _uint8((levels - low) * (255.0 / (high - low)))
+    return table[arr]
+
+
+def gamma_transform_lut(img, gamma):
+    """Apply the same power-law mapping through a uint8 lookup table."""
+    arr = _check_gray(img)
+    if gamma <= 0:
+        raise ValueError("gamma must be positive")
+    levels = np.arange(256, dtype=np.float64) / 255.0
+    table = _uint8(255.0 * np.power(levels, gamma))
+    return table[arr]

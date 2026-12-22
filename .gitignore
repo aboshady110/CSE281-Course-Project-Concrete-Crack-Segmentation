@@ -6,3 +6,5 @@ data/raw/
 data/processed/
 *.zip
 data/raw_download/
+
+data/external/

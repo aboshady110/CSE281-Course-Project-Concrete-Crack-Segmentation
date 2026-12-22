@@ -47,3 +47,14 @@ the frozen pipeline. On Windows, with the dataset and Python dependencies
 prepared, run `python report/build_presentation_assets.py` from the project
 root. The slide builder is `report/build_slides.mjs` and uses
 `@oai/artifact-tool` when available in the Node environment.
+
+## Interactive demo
+
+Open `Start_CSE281_GUI.cmd` from the project root. In the browser, process
+the examiner's image, press **Compress losslessly**, then **Run performance
+benchmark**. The page reports the reference and optimized times and verifies
+mask equality. Press **Evaluate local CrackForest dataset** for the separate
+118-image evaluation. The recorded mean IoU for C was 0.1785. Discuss the
+domain and annotation differences. Export the CSV if requested.
+
+The full sequence is in [GUI_Demo_Quickstart.md](GUI_Demo_Quickstart.md).

@@ -134,3 +134,26 @@ To reproduce the development image diagnostics:
     python -m experiments.image_diagnostics
 
 The generated residual and tile-mean ranges are descriptive proxies affected by texture and cracks.
+
+## Interactive GUI and external validation
+
+On Windows, double-click [Start_CSE281_GUI.cmd](Start_CSE281_GUI.cmd).
+The local browser app runs all three pipelines and displays their times.
+It includes lossless compression, a measured before/after benchmark, and
+evaluation of new images with optional reference masks. See the
+[demo quickstart](report/GUI_Demo_Quickstart.md) for the live demonstration sequence.
+
+The benchmark compares a NumPy percentile and point-operation reference with
+histogram and lookup-table processing in A, and NumPy thresholding and Python
+hole filling with the OpenCV and SciPy paths in B and C. It checks exact mask
+equality. Timings vary by image and machine. Run a recorded example with
+`python -m experiments.benchmark_demo path/to/image.jpg`.
+
+The separate CrackForest dataset contains 118 matched road images. With
+the frozen configuration, mean IoU was A 0.0341, B 0.0384 and C 0.1785.
+The lower scores indicate limited transfer to this dataset. The source is
+[CrackForest](https://github.com/cuilimeng/CrackForest-dataset), available for
+non-commercial research. The raw data is excluded from Git. See
+[the quickstart](report/GUI_Demo_Quickstart.md) for preparation, citation,
+annotation conversion and the earlier boundary-only comparison. Results are
+in `experiments/results/external_crackforest/`.
